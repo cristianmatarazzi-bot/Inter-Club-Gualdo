@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inter Club Gualdo Tadino — Registro Tesserati</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --nero:#0a0d14; --nerosoft:#11151f; --blu:#0a3a8c; --bluvivo:#1e62d0;
+    --bluchiaro:#9db8e8; --oro:#c9a341; --bianco:#f4f6fa; --grigio:#6b7589;
+    --verde:#2e9e5b; --rosso:#c8453a; --bordo:#232a3a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--nero); color:var(--bianco); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; padding-bottom:80px;}
+  header{
+    background:repeating-linear-gradient(90deg, var(--nero) 0 42px, var(--blu) 42px 84px);
+    padding:26px 18px 22px; border-bottom:3px solid var(--oro);
+  }
+  .wrap{max-width:860px; margin:0 auto;}
+  header .eyebrow{font-size:11px; letter-spacing:3px; color:var(--oro); font-weight:700; text-transform:uppercase; text-shadow:0 1px 4px rgba(0,0,0,.8);}
+  header h1{font-size:26px; font-weight:800; margin-top:4px; text-shadow:0 2px 6px rgba(0,0,0,.9); letter-spacing:.5px;}
+  main{max-width:860px; margin:0 auto; padding:18px 14px;}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px;}
+  .stat{background:var(--nerosoft); border:1px solid var(--bordo); border-radius:10px; padding:12px 8px; text-align:center;}
+  .stat .n{font-size:24px; font-weight:800; color:var(--bluchiaro);}
+  .stat .n.warn{color:var(--oro);}
+  .stat .l{font-size:11px; color:var(--grigio); margin-top:2px;}
+  button{font-family:inherit; cursor:pointer;}
+  .btn-primary{width:100%; padding:14px; background:var(--bluvivo); border:none; border-radius:10px; color:#fff; font-size:16px; font-weight:700; margin-bottom:18px;}
+  .card{background:var(--nerosoft); border:1px solid var(--bordo); border-radius:12px; padding:16px; margin-bottom:18px;}
+  .card-title{font-size:13px; font-weight:700; color:var(--oro); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:12px;}
+  input,select{width:100%; padding:11px 13px; background:var(--nero); border:1px solid var(--bordo); border-radius:8px; color:var(--bianco); font-size:15px; outline:none; font-family:inherit;}
+  input:focus{border-color:var(--bluvivo);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  label{font-size:12px; color:var(--grigio); display:block; margin:10px 0 4px;}
+  .tipo-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
+  .tipo-btn{padding:10px 8px; border-radius:8px; font-size:13px; font-weight:600; border:1px solid var(--bordo); background:transparent; color:var(--grigio);}
+  .tipo-btn.sel{border-color:var(--bluvivo); background:rgba(30,98,208,.22); color:var(--bluchiaro);}
+  .pill{padding:10px 14px; border-radius:999px; border:1px solid var(--bordo); background:transparent; color:var(--grigio); font-size:14px; font-weight:600; white-space:nowrap;}
+  .pill.small{padding:4px 10px; font-size:12px;}
+  .pill.on-verde{background:var(--verde); color:#fff; border-color:transparent;}
+  .pill.on-blu{background:var(--bluvivo); color:#fff; border-color:transparent;}
+  .row{display:flex; gap:10px; margin-top:14px;}
+  .btn-save{flex:1; padding:12px; background:var(--bluvivo); border:none; border-radius:8px; color:#fff; font-weight:700; font-size:15px;}
+  .btn-cancel{padding:12px 18px; background:transparent; border:1px solid var(--bordo); border-radius:8px; color:var(--grigio); font-size:15px;}
+  .filters{display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin:10px 0 8px;}
+  .chip{padding:6px 13px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap; border:1px solid var(--bordo); background:transparent; color:var(--grigio);}
+  .chip.sel{border-color:var(--oro); background:rgba(201,163,65,.15); color:var(--oro);}
+  .socio{background:var(--nerosoft); border:1px solid var(--bordo); border-left:4px solid var(--bluvivo); border-radius:10px; padding:12px 14px; margin-bottom:8px;}
+  .socio.junior{border-left-color:var(--oro);}
+  .socio-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .socio-nome{font-weight:700; font-size:16px;}
+  .socio-info{font-size:12.5px; color:var(--grigio); margin-top:2px;}
+  .icon-btn{background:transparent; border:1px solid var(--bordo); border-radius:6px; padding:4px 9px; font-size:13px;}
+  .icon-btn.edit{color:var(--bluchiaro);}
+  .icon-btn.del{color:var(--rosso);}
+  .socio-pills{display:flex; gap:8px; margin-top:10px;}
+  .confirm{margin-top:10px; padding:10px; background:rgba(200,69,58,.1); border:1px solid var(--rosso); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px;}
+  .btn-del{background:var(--rosso); border:none; border-radius:6px; color:#fff; padding:5px 12px; font-size:13px; font-weight:600;}
+  .btn-no{background:transparent; border:1px solid var(--bordo); border-radius:6px; color:var(--grigio); padding:5px 12px; font-size:13px;}
+  .empty{text-align:center; color:var(--grigio); padding:40px 20px; font-size:15px;}
+  .btn-csv{width:100%; margin-top:14px; padding:12px; background:transparent; border:1px solid var(--oro); border-radius:10px; color:var(--oro); font-size:14px; font-weight:700;}
+  #toast{position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--verde); color:#fff; padding:10px 20px; border-radius:999px; font-size:14px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.5); z-index:100; white-space:nowrap; display:none;}
+  #toast.err{background:var(--rosso);}
+  /* schermata accesso */
+  #login{position:fixed; inset:0; background:var(--nero); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px;}
+  #login .box{max-width:360px; width:100%; text-align:center;}
+  #login .stripes{height:8px; background:repeating-linear-gradient(90deg, var(--nero) 0 24px, var(--blu) 24px 48px); border-radius:4px; margin-bottom:24px; border:1px solid var(--bordo);}
+  #login h2{font-size:20px; margin-bottom:6px;}
+  #login p{font-size:13px; color:var(--grigio); margin-bottom:18px;}
+  #login input{text-align:center; font-size:18px; letter-spacing:2px;}
+  #login button{width:100%; margin-top:12px; padding:13px; background:var(--bluvivo); border:none; border-radius:8px; color:#fff; font-weight:700; font-size:15px;}
+  #login .errore{color:var(--rosso); font-size:13px; margin-top:10px; display:none;}
+  #sync{font-size:11px; color:var(--grigio); text-align:center; margin-top:18px;}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════════
+     CONFIGURAZIONE — MODIFICA QUESTE DUE PARTI PRIMA DI CARICARE SU GITHUB
+     ════════════════════════════════════════════════════════════════════ -->
+<script>
+  // 1) CODICE DI ACCESSO all'app — cambialo e comunicalo solo a chi deve usarla
+  const CODICE_ACCESSO = "forzainter2026";
+
+  // 2) CONFIGURAZIONE FIREBASE — incolla qui i valori del TUO progetto Firebase
+  //    (li trovi in: Impostazioni progetto → Le tue app → Configurazione SDK)
+  const firebaseConfig = {
+    apiKey: "AIzaSyAT4mTFZBTjl3rCUgZgP9MJKDJAMryKw-E",
+    authDomain: "inter-club---gualdo-tadino.firebaseapp.com",
+    databaseURL: "https://inter-club---gualdo-tadino-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "inter-club---gualdo-tadino",
+    storageBucket: "inter-club---gualdo-tadino.firebasestorage.app",
+    messagingSenderId: "882633787937",
+    appId: "1:882633787937:web:f07f55d22aacbf9a563160"
+  };
+</script>
+<!-- ════════════════════════════════════════════════════════════════════ -->
+
+<div id="login">
+  <div class="box">
+    <div class="stripes"></div>
+    <h2>Inter Club Gualdo Tadino</h2>
+    <p>Registro tesserati — inserisci il codice di accesso</p>
+    <input type="password" id="codice" placeholder="Codice" onkeydown="if(event.key==='Enter')verificaCodice()">
+    <button onclick="verificaCodice()">Entra</button>
+    <div class="errore" id="loginErr">Codice non corretto</div>
+  </div>
+</div>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Registro tesserati</div>
+    <h1>Inter Club Gualdo Tadino</h1>
+  </div>
+</header>
+
+<main>
+  <div class="stats" id="stats"></div>
+
+  <button class="btn-primary" id="btnNuovo" onclick="apriForm()">+ Registra nuovo tesserato</button>
+
+  <div class="card" id="formCard" style="display:none">
+    <div class="card-title" id="formTitle">Nuovo tesseramento</div>
+    <div class="grid2">
+      <input id="fNome" placeholder="Nome">
+      <input id="fCognome" placeholder="Cognome">
+    </div>
+    <label>Data di nascita</label>
+    <input type="date" id="fNascita">
+    <label>Tipo di tesseramento</label>
+    <div class="tipo-grid" id="tipoGrid"></div>
+    <div class="row">
+      <button class="pill" id="fPagato" onclick="togglePillForm('pagato')">Da pagare</button>
+      <button class="pill" id="fKit" onclick="togglePillForm('kit')">Kit da consegnare</button>
+    </div>
+    <div class="row">
+      <button class="btn-save" id="btnSalva" onclick="salva()">Registra</button>
+      <button class="btn-cancel" onclick="chiudiForm()">Annulla</button>
+    </div>
+  </div>
+
+  <input id="search" placeholder="Cerca per nome o cognome…" oninput="render()">
+  <div class="filters" id="filters"></div>
+  <div id="lista"></div>
+  <button class="btn-csv" id="btnCsv" onclick="esportaCSV()" style="display:none">⬇ Esporta elenco in CSV (Excel)</button>
+  <div id="sync">Elenco condiviso · le modifiche si sincronizzano in automatico</div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ─── Dati e stato ───────────────────────────────────────────────────────────
+const TIPI = [
+  {id:"nuovo", label:"Nuovo tesserato", short:"Nuovo"},
+  {id:"rinnovo", label:"Rinnovo", short:"Rinnovo"},
+  {id:"junior_nuovo", label:"Junior — nuovo", short:"Jr nuovo"},
+  {id:"junior_rinnovo", label:"Junior — rinnovo", short:"Jr rinnovo"},
+];
+let soci = {};          // id -> socio
+let editId = null;
+let formTipo = "nuovo";
+let formPagato = false, formKit = false;
+let filtro = "tutti";
+let confirmId = null;
+let dbRef = null;
+
+// ─── Accesso ────────────────────────────────────────────────────────────────
+function verificaCodice(){
+  const v = document.getElementById("codice").value.trim();
+  if(v === CODICE_ACCESSO){
+    sessionStorage.setItem("ic_ok","1");
+    document.getElementById("login").style.display = "none";
+    avviaFirebase();
+  } else {
+    document.getElementById("loginErr").style.display = "block";
+  }
+}
+if(sessionStorage.getItem("ic_ok") === "1"){
+  document.getElementById("login").style.display = "none";
+  avviaFirebase();
+}
+
+// ─── Firebase ───────────────────────────────────────────────────────────────
+function avviaFirebase(){
+  try{
+    firebase.initializeApp(firebaseConfig);
+    dbRef = firebase.database().ref("tesserati");
+    dbRef.on("value", snap => {
+      soci = snap.val() || {};
+      render();
+    }, err => toast("Errore di connessione al database", true));
+  }catch(e){
+    toast("Configurazione Firebase mancante o errata", true);
+  }
+}
+
+// ─── Utilità ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmtData = d => d ? d.split("-").reverse().join("/") : "";
+const tipoShort = id => (TIPI.find(t=>t.id===id)||{}).short || id;
+const tipoLabel = id => (TIPI.find(t=>t.id===id)||{}).label || id;
+const esc = s => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = isErr ? "err" : "";
+  t.style.display = "block";
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=> t.style.display="none", 2600);
+}
+
+// ─── Form ───────────────────────────────────────────────────────────────────
+function apriForm(socio, id){
+  editId = id || null;
+  $("fNome").value = socio ? socio.nome : "";
+  $("fCognome").value = socio ? socio.cognome : "";
+  $("fNascita").value = socio ? (socio.dataNascita||"") : "";
+  formTipo = socio ? socio.tipo : "nuovo";
+  formPagato = socio ? !!socio.pagato : false;
+  formKit = socio ? !!socio.kit : false;
+  $("formTitle").textContent = editId ? "Modifica tesserato" : "Nuovo tesseramento";
+  $("btnSalva").textContent = editId ? "Salva modifiche" : "Registra";
+  $("formCard").style.display = "block";
+  $("btnNuovo").style.display = "none";
+  renderForm();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function chiudiForm(){
+  $("formCard").style.display = "none";
+  $("btnNuovo").style.display = "block";
+  editId = null;
+}
+function renderForm(){
+  $("tipoGrid").innerHTML = TIPI.map(t =>
+    `<button class="tipo-btn ${formTipo===t.id?'sel':''}" onclick="formTipo='${t.id}';renderForm()">${t.label}</button>`
+  ).join("");
+  const p = $("fPagato"), k = $("fKit");
+  p.textContent = formPagato ? "✓ Pagato" : "Da pagare";
+  p.className = "pill" + (formPagato ? " on-verde" : "");
+  k.textContent = formKit ? "✓ Kit consegnato" : "Kit da consegnare";
+  k.className = "pill" + (formKit ? " on-blu" : "");
+}
+function togglePillForm(campo){
+  if(campo==="pagato") formPagato = !formPagato; else formKit = !formKit;
+  renderForm();
+}
+function salva(){
+  const nome = $("fNome").value.trim(), cognome = $("fCognome").value.trim();
+  if(!nome || !cognome){ toast("Inserisci nome e cognome", true); return; }
+  if(!dbRef){ toast("Database non collegato", true); return; }
+  const dati = {
+    nome, cognome,
+    dataNascita: $("fNascita").value || "",
+    tipo: formTipo, pagato: formPagato, kit: formKit,
+  };
+  if(editId){
+    dbRef.child(editId).update(dati).then(()=>toast("Tesserato aggiornato"));
+  } else {
+    dati.dataIscrizione = new Date().toISOString().slice(0,10);
+    dbRef.push(dati).then(()=>toast("Tesserato registrato"));
+  }
+  chiudiForm();
+}
+
+// ─── Azioni elenco ──────────────────────────────────────────────────────────
+function toggleCampo(id, campo){
+  if(!dbRef) return;
+  dbRef.child(id).child(campo).set(!soci[id][campo]);
+}
+function chiediElimina(id){ confirmId = id; render(); }
+function annullaElimina(){ confirmId = null; render(); }
+function elimina(id){
+  dbRef.child(id).remove().then(()=>toast("Tesserato eliminato"));
+  confirmId = null;
+}
+function modifica(id){ apriForm(soci[id], id); }
+
+// ─── Esporta CSV ────────────────────────────────────────────────────────────
+function esportaCSV(){
+  const head = "Cognome;Nome;Data di nascita;Tipo tesseramento;Pagato;Kit ricevuto;Data iscrizione";
+  const rows = Object.values(soci)
+    .sort((a,b)=>a.cognome.localeCompare(b.cognome))
+    .map(s => [s.cognome, s.nome, fmtData(s.dataNascita), tipoLabel(s.tipo),
+               s.pagato?"Sì":"No", s.kit?"Sì":"No", fmtData(s.dataIscrizione)].join(";"));
+  const blob = new Blob(["\uFEFF"+[head,...rows].join("\n")], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "tesserati-inter-club-gualdo-tadino.csv"; a.click();
+  URL.revokeObjectURL(url);
+  toast("Elenco esportato in CSV");
+}
+
+// ─── Render ─────────────────────────────────────────────────────────────────
+function render(){
+  const arr = Object.entries(soci).map(([id,s]) => ({id, ...s}));
+
+  // statistiche
+  const tot = arr.length;
+  const pagati = arr.filter(s=>s.pagato).length;
+  const kit = arr.filter(s=>s.kit).length;
+  const junior = arr.filter(s=>(s.tipo||"").startsWith("junior")).length;
+  $("stats").innerHTML = [
+    {n:tot, l:"Tesserati"},
+    {n:pagati, l:"Pagati", warn:pagati<tot},
+    {n:kit, l:"Kit consegnati", warn:kit<tot},
+    {n:junior, l:"Junior"},
+  ].map(s=>`<div class="stat"><div class="n ${s.warn?'warn':''}">${s.n}</div><div class="l">${s.l}</div></div>`).join("");
+
+  // filtri
+  const chips = [{id:"tutti",l:"Tutti"}, ...TIPI.map(t=>({id:t.id,l:t.short})),
+                 {id:"non_pagato",l:"Da pagare"}, {id:"no_kit",l:"Kit mancante"}];
+  $("filters").innerHTML = chips.map(c=>
+    `<button class="chip ${filtro===c.id?'sel':''}" onclick="filtro='${c.id}';render()">${c.l}</button>`
+  ).join("");
+
+  // elenco filtrato
+  let list = [...arr];
+  const q = $("search").value.trim().toLowerCase();
+  if(q) list = list.filter(s => (s.nome||"").toLowerCase().includes(q) || (s.cognome||"").toLowerCase().includes(q));
+  if(filtro==="non_pagato") list = list.filter(s=>!s.pagato);
+  else if(filtro==="no_kit") list = list.filter(s=>!s.kit);
+  else if(filtro!=="tutti") list = list.filter(s=>s.tipo===filtro);
+  list.sort((a,b)=>(a.cognome||"").localeCompare(b.cognome||""));
+
+  if(list.length===0){
+    $("lista").innerHTML = `<div class="empty">${tot===0 ? "Nessun tesserato registrato. Inizia con \u201CRegistra nuovo tesserato\u201D." : "Nessun risultato con questi filtri."}</div>`;
+  } else {
+    $("lista").innerHTML = list.map(s => `
+      <div class="socio ${(s.tipo||"").startsWith("junior")?"junior":""}">
+        <div class="socio-top">
+          <div>
+            <div class="socio-nome">${esc(s.cognome)} ${esc(s.nome)}</div>
+            <div class="socio-info">${tipoShort(s.tipo)}${s.dataNascita?` · nato/a il ${fmtData(s.dataNascita)}`:""}${s.dataIscrizione?` · iscritto/a il ${fmtData(s.dataIscrizione)}`:""}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn edit" onclick="modifica('${s.id}')" title="Modifica">✎</button>
+            <button class="icon-btn del" onclick="chiediElimina('${s.id}')" title="Elimina">✕</button>
+          </div>
+        </div>
+        <div class="socio-pills">
+          <button class="pill small ${s.pagato?'on-verde':''}" onclick="toggleCampo('${s.id}','pagato')">${s.pagato?"✓ Pagato":"Da pagare"}</button>
+          <button class="pill small ${s.kit?'on-blu':''}" onclick="toggleCampo('${s.id}','kit')">${s.kit?"✓ Kit ricevuto":"Kit da consegnare"}</button>
+        </div>
+        ${confirmId===s.id ? `
+        <div class="confirm">
+          <span>Eliminare definitivamente?</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn-del" onclick="elimina('${s.id}')">Elimina</button>
+            <button class="btn-no" onclick="annullaElimina()">Annulla</button>
+          </div>
+        </div>` : ""}
+      </div>
+    `).join("");
+  }
+
+  $("btnCsv").style.display = tot>0 ? "block" : "none";
+}
+render();
+</script>
+</body>
+</html>
