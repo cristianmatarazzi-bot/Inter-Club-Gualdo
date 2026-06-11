@@ -136,6 +136,10 @@
       <button class="pill" id="fPagato" onclick="togglePillForm('pagato')">Da pagare</button>
       <button class="pill" id="fKit" onclick="togglePillForm('kit')">Kit da consegnare</button>
     </div>
+    <div id="metodoRow" style="display:none">
+      <label>Metodo di pagamento</label>
+      <div class="tipo-grid" id="metodoGrid" style="grid-template-columns:1fr 1fr 1fr"></div>
+    </div>
     <div class="row">
       <button class="btn-save" id="btnSalva" onclick="salva()">Registra</button>
       <button class="btn-cancel" onclick="chiudiForm()">Annulla</button>
@@ -159,10 +163,12 @@ const TIPI = [
   {id:"junior_nuovo", label:"Junior — nuovo", short:"Jr nuovo"},
   {id:"junior_rinnovo", label:"Junior — rinnovo", short:"Jr rinnovo"},
 ];
+const METODI = ["Bonifico", "Contanti", "PayPal"];
 let soci = {};          // id -> socio
 let editId = null;
 let formTipo = "nuovo";
 let formPagato = false, formKit = false;
+let formMetodo = "";
 let filtro = "tutti";
 let confirmId = null;
 let dbRef = null;
@@ -222,6 +228,7 @@ function apriForm(socio, id){
   formTipo = socio ? socio.tipo : "nuovo";
   formPagato = socio ? !!socio.pagato : false;
   formKit = socio ? !!socio.kit : false;
+  formMetodo = socio ? (socio.metodoPagamento||"") : "";
   $("formTitle").textContent = editId ? "Modifica tesserato" : "Nuovo tesseramento";
   $("btnSalva").textContent = editId ? "Salva modifiche" : "Registra";
   $("formCard").style.display = "block";
@@ -243,6 +250,11 @@ function renderForm(){
   p.className = "pill" + (formPagato ? " on-verde" : "");
   k.textContent = formKit ? "✓ Kit consegnato" : "Kit da consegnare";
   k.className = "pill" + (formKit ? " on-blu" : "");
+  // metodo di pagamento: visibile solo se "Pagato" è attivo
+  $("metodoRow").style.display = formPagato ? "block" : "none";
+  $("metodoGrid").innerHTML = METODI.map(m =>
+    `<button class="tipo-btn ${formMetodo===m?'sel':''}" onclick="formMetodo='${m}';renderForm()">${m}</button>`
+  ).join("");
 }
 function togglePillForm(campo){
   if(campo==="pagato") formPagato = !formPagato; else formKit = !formKit;
@@ -256,6 +268,7 @@ function salva(){
     nome, cognome,
     dataNascita: $("fNascita").value || "",
     tipo: formTipo, pagato: formPagato, kit: formKit,
+    metodoPagamento: formPagato ? formMetodo : "",
   };
   if(editId){
     dbRef.child(editId).update(dati).then(()=>toast("Tesserato aggiornato"));
@@ -281,11 +294,11 @@ function modifica(id){ apriForm(soci[id], id); }
 
 // ─── Esporta CSV ────────────────────────────────────────────────────────────
 function esportaCSV(){
-  const head = "Cognome;Nome;Data di nascita;Tipo tesseramento;Pagato;Kit ricevuto;Data iscrizione";
+  const head = "Cognome;Nome;Data di nascita;Tipo tesseramento;Pagato;Metodo pagamento;Kit ricevuto;Data iscrizione";
   const rows = Object.values(soci)
     .sort((a,b)=>a.cognome.localeCompare(b.cognome))
     .map(s => [s.cognome, s.nome, fmtData(s.dataNascita), tipoLabel(s.tipo),
-               s.pagato?"Sì":"No", s.kit?"Sì":"No", fmtData(s.dataIscrizione)].join(";"));
+               s.pagato?"Sì":"No", s.metodoPagamento||"", s.kit?"Sì":"No", fmtData(s.dataIscrizione)].join(";"));
   const blob = new Blob(["\uFEFF"+[head,...rows].join("\n")], {type:"text/csv;charset=utf-8;"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -342,7 +355,7 @@ function render(){
           </div>
         </div>
         <div class="socio-pills">
-          <button class="pill small ${s.pagato?'on-verde':''}" onclick="toggleCampo('${s.id}','pagato')">${s.pagato?"✓ Pagato":"Da pagare"}</button>
+          <button class="pill small ${s.pagato?'on-verde':''}" onclick="toggleCampo('${s.id}','pagato')">${s.pagato?("✓ Pagato"+(s.metodoPagamento?" · "+s.metodoPagamento:"")):"Da pagare"}</button>
           <button class="pill small ${s.kit?'on-blu':''}" onclick="toggleCampo('${s.id}','kit')">${s.kit?"✓ Kit ricevuto":"Kit da consegnare"}</button>
         </div>
         ${confirmId===s.id ? `
