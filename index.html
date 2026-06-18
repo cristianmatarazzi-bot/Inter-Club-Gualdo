@@ -42,6 +42,7 @@
   .pill.small{padding:4px 10px; font-size:12px;}
   .pill.on-verde{background:var(--verde); color:#fff; border-color:transparent;}
   .pill.on-blu{background:var(--bluvivo); color:#fff; border-color:transparent;}
+  .pill.on-oro{background:var(--oro); color:#0a0d14; border-color:transparent;}
   .row{display:flex; gap:10px; margin-top:14px;}
   .btn-save{flex:1; padding:12px; background:var(--bluvivo); border:none; border-radius:8px; color:#fff; font-weight:700; font-size:15px;}
   .btn-cancel{padding:12px 18px; background:transparent; border:1px solid var(--bordo); border-radius:8px; color:var(--grigio); font-size:15px;}
@@ -56,7 +57,7 @@
   .icon-btn{background:transparent; border:1px solid var(--bordo); border-radius:6px; padding:4px 9px; font-size:13px;}
   .icon-btn.edit{color:var(--bluchiaro);}
   .icon-btn.del{color:var(--rosso);}
-  .socio-pills{display:flex; gap:8px; margin-top:10px;}
+  .socio-pills{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
   .confirm{margin-top:10px; padding:10px; background:rgba(200,69,58,.1); border:1px solid var(--rosso); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px;}
   .btn-del{background:var(--rosso); border:none; border-radius:6px; color:#fff; padding:5px 12px; font-size:13px; font-weight:600;}
   .btn-no{background:transparent; border:1px solid var(--bordo); border-radius:6px; color:var(--grigio); padding:5px 12px; font-size:13px;}
@@ -132,9 +133,10 @@
     <input type="date" id="fNascita">
     <label>Tipo di tesseramento</label>
     <div class="tipo-grid" id="tipoGrid"></div>
-    <div class="row">
+    <div class="row" style="flex-wrap:wrap">
       <button class="pill" id="fPagato" onclick="togglePillForm('pagato')">Da pagare</button>
       <button class="pill" id="fKit" onclick="togglePillForm('kit')">Kit da consegnare</button>
+      <button class="pill" id="fAttivata" onclick="togglePillForm('attivata')">Non attivata</button>
     </div>
     <div id="metodoRow" style="display:none">
       <label>Metodo di pagamento</label>
@@ -162,12 +164,13 @@ const TIPI = [
   {id:"rinnovo", label:"Rinnovo", short:"Rinnovo"},
   {id:"junior_nuovo", label:"Junior — nuovo", short:"Jr nuovo"},
   {id:"junior_rinnovo", label:"Junior — rinnovo", short:"Jr rinnovo"},
+  {id:"upgrade_plus", label:"Upgrade Plus", short:"Upgrade+"},
 ];
 const METODI = ["Bonifico", "Contanti", "PayPal"];
 let soci = {};          // id -> socio
 let editId = null;
 let formTipo = "nuovo";
-let formPagato = false, formKit = false;
+let formPagato = false, formKit = false, formAttivata = false;
 let formMetodo = "";
 let filtro = "tutti";
 let confirmId = null;
@@ -228,6 +231,7 @@ function apriForm(socio, id){
   formTipo = socio ? socio.tipo : "nuovo";
   formPagato = socio ? !!socio.pagato : false;
   formKit = socio ? !!socio.kit : false;
+  formAttivata = socio ? !!socio.attivata : false;
   formMetodo = socio ? (socio.metodoPagamento||"") : "";
   $("formTitle").textContent = editId ? "Modifica tesserato" : "Nuovo tesseramento";
   $("btnSalva").textContent = editId ? "Salva modifiche" : "Registra";
@@ -250,6 +254,9 @@ function renderForm(){
   p.className = "pill" + (formPagato ? " on-verde" : "");
   k.textContent = formKit ? "✓ Kit consegnato" : "Kit da consegnare";
   k.className = "pill" + (formKit ? " on-blu" : "");
+  const a = $("fAttivata");
+  a.textContent = formAttivata ? "✓ Attivata" : "Non attivata";
+  a.className = "pill" + (formAttivata ? " on-oro" : "");
   // metodo di pagamento: visibile solo se "Pagato" è attivo
   $("metodoRow").style.display = formPagato ? "block" : "none";
   $("metodoGrid").innerHTML = METODI.map(m =>
@@ -257,7 +264,9 @@ function renderForm(){
   ).join("");
 }
 function togglePillForm(campo){
-  if(campo==="pagato") formPagato = !formPagato; else formKit = !formKit;
+  if(campo==="pagato") formPagato = !formPagato;
+  else if(campo==="kit") formKit = !formKit;
+  else if(campo==="attivata") formAttivata = !formAttivata;
   renderForm();
 }
 function salva(){
@@ -267,7 +276,7 @@ function salva(){
   const dati = {
     nome, cognome,
     dataNascita: $("fNascita").value || "",
-    tipo: formTipo, pagato: formPagato, kit: formKit,
+    tipo: formTipo, pagato: formPagato, kit: formKit, attivata: formAttivata,
     metodoPagamento: formPagato ? formMetodo : "",
   };
   if(editId){
@@ -294,11 +303,11 @@ function modifica(id){ apriForm(soci[id], id); }
 
 // ─── Esporta CSV ────────────────────────────────────────────────────────────
 function esportaCSV(){
-  const head = "Cognome;Nome;Data di nascita;Tipo tesseramento;Pagato;Metodo pagamento;Kit ricevuto;Data iscrizione";
+  const head = "Cognome;Nome;Data di nascita;Tipo tesseramento;Pagato;Metodo pagamento;Kit ricevuto;Attivata;Data iscrizione";
   const rows = Object.values(soci)
     .sort((a,b)=>a.cognome.localeCompare(b.cognome))
     .map(s => [s.cognome, s.nome, fmtData(s.dataNascita), tipoLabel(s.tipo),
-               s.pagato?"Sì":"No", s.metodoPagamento||"", s.kit?"Sì":"No", fmtData(s.dataIscrizione)].join(";"));
+               s.pagato?"Sì":"No", s.metodoPagamento||"", s.kit?"Sì":"No", s.attivata?"Sì":"No", fmtData(s.dataIscrizione)].join(";"));
   const blob = new Blob(["\uFEFF"+[head,...rows].join("\n")], {type:"text/csv;charset=utf-8;"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -325,7 +334,9 @@ function render(){
 
   // filtri
   const chips = [{id:"tutti",l:"Tutti"}, ...TIPI.map(t=>({id:t.id,l:t.short})),
-                 {id:"non_pagato",l:"Da pagare"}, {id:"no_kit",l:"Kit mancante"}];
+                 {id:"non_pagato",l:"Da pagare"}, {id:"no_kit",l:"Kit mancante"},
+                 {id:"non_attivata",l:"Non attivata"},
+                 {id:"met_Bonifico",l:"Bonifico"}, {id:"met_Contanti",l:"Contanti"}, {id:"met_PayPal",l:"PayPal"}];
   $("filters").innerHTML = chips.map(c=>
     `<button class="chip ${filtro===c.id?'sel':''}" onclick="filtro='${c.id}';render()">${c.l}</button>`
   ).join("");
@@ -336,6 +347,8 @@ function render(){
   if(q) list = list.filter(s => (s.nome||"").toLowerCase().includes(q) || (s.cognome||"").toLowerCase().includes(q));
   if(filtro==="non_pagato") list = list.filter(s=>!s.pagato);
   else if(filtro==="no_kit") list = list.filter(s=>!s.kit);
+  else if(filtro==="non_attivata") list = list.filter(s=>!s.attivata);
+  else if(filtro.startsWith("met_")) list = list.filter(s=>s.metodoPagamento===filtro.slice(4));
   else if(filtro!=="tutti") list = list.filter(s=>s.tipo===filtro);
   list.sort((a,b)=>(a.cognome||"").localeCompare(b.cognome||""));
 
@@ -357,6 +370,7 @@ function render(){
         <div class="socio-pills">
           <button class="pill small ${s.pagato?'on-verde':''}" onclick="toggleCampo('${s.id}','pagato')">${s.pagato?("✓ Pagato"+(s.metodoPagamento?" · "+s.metodoPagamento:"")):"Da pagare"}</button>
           <button class="pill small ${s.kit?'on-blu':''}" onclick="toggleCampo('${s.id}','kit')">${s.kit?"✓ Kit ricevuto":"Kit da consegnare"}</button>
+          <button class="pill small ${s.attivata?'on-oro':''}" onclick="toggleCampo('${s.id}','attivata')">${s.attivata?"✓ Attivata":"Non attivata"}</button>
         </div>
         ${confirmId===s.id ? `
         <div class="confirm">
